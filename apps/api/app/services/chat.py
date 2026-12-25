@@ -173,7 +173,7 @@ class ChatService:
     def get_messages(
         self, session_id: int, user_id: int, limit: int = 50
     ) -> List[ChatMessage]:
-        """Get messages in a session.
+        """Get the latest messages in a session, oldest first.
         
         Args:
             session_id: Session ID
@@ -189,9 +189,9 @@ class ChatService:
         
         messages = self.db.query(ChatMessage).filter(
             ChatMessage.session_id == session_id
-        ).order_by(ChatMessage.created_at.asc()).limit(limit).all()
+        ).order_by(ChatMessage.id.desc()).limit(limit).all()
         
-        return messages
+        return messages[::-1]
 
     async def send_message(
         self, session_id: int, user_id: int, content: str
@@ -216,6 +216,12 @@ class ChatService:
         # Check if we should rename the session (only on first message if title is default)
         should_rename = session.message_count == 0 and session.title == "New Chat"
         
+        # Get conversation history (before the new question joins it)
+        conversation_history = [
+            {"role": msg.role.value, "content": msg.content}
+            for msg in self.get_messages(session_id, user_id, limit=10)
+        ]
+        
         # Create user message
         user_message = ChatMessage(
             session_id=session_id,
@@ -224,13 +230,6 @@ class ChatService:
         )
         self.db.add(user_message)
         self.db.flush()
-        
-        # Get conversation history
-        previous_messages = self.get_messages(session_id, user_id, limit=15)
-        conversation_history = [
-            {"role": msg.role.value, "content": msg.content}
-            for msg in previous_messages[-10:]  # Last 10 messages for context
-        ]
         
         # Generate RAG response (async)
         response_text, sources = await self.rag_service.generate_rag_response(
