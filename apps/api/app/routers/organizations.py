@@ -200,7 +200,18 @@ async def get_organization_stats(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Organization statistics not found"
         )
-    return OrganizationStats.model_validate(quota)
+    return OrganizationStats(
+        file_count=quota.current_documents,
+        total_chunks=quota.current_chunks,
+        total_size=quota.current_storage_bytes,
+        current_documents=quota.current_documents,
+        current_storage_bytes=quota.current_storage_bytes,
+        current_chunks=quota.current_chunks,
+        current_chat_sessions=quota.current_chat_sessions,
+        max_documents=quota.max_documents,
+        max_storage_bytes=quota.max_storage_bytes,
+        max_chat_sessions=quota.max_chat_sessions,
+    )
 
 
 # Member routes
@@ -269,6 +280,7 @@ async def update_member_role(
         )
     
     updated_member = member_service.update_member_role(
+        organization_id=org.id,
         member_id=member_id,
         new_role=role,
         updated_by_id=current_user.id
@@ -278,12 +290,6 @@ async def update_member_role(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Member not found"
-        )
-    
-    if updated_member.organization_id != org.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Member not found in this organization"
         )
     
     return MemberResponse.model_validate(updated_member)
@@ -385,7 +391,7 @@ async def create_invitation(
 async def list_invitations(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
-    status: Annotated[str | None, Query(description="Filter by status")] = None,
+    status_filter: Annotated[str | None, Query(alias="status", description="Filter by status")] = None,
     org: Organization = Depends(get_organization),
     membership: OrganizationMember = Depends(require_admin),
     invitation_service: InvitationService = Depends(get_invitation_service),
@@ -395,7 +401,7 @@ async def list_invitations(
     Args:
         page: Page number
         page_size: Items per page
-        status: Filter by status (PENDING, ACCEPTED, EXPIRED)
+        status_filter: Filter by status (PENDING, ACCEPTED, EXPIRED)
         org: Organization from dependency
         membership: Membership (guaranteed to be admin)
         invitation_service: InvitationService instance
@@ -406,9 +412,9 @@ async def list_invitations(
     from app.db.enums import InvitationStatusEnum
     
     status_enum = None
-    if status:
+    if status_filter:
         try:
-            status_enum = InvitationStatusEnum(status.upper())
+            status_enum = InvitationStatusEnum(status_filter.upper())
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

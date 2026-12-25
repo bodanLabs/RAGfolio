@@ -109,11 +109,12 @@ class MemberService:
             raise ValueError("User is already a member of this organization")
 
     def update_member_role(
-        self, member_id: int, new_role: UserRoleEnum, updated_by_id: int
+        self, organization_id: int, member_id: int, new_role: UserRoleEnum, updated_by_id: int
     ) -> Optional[OrganizationMember]:
         """Update a member's role.
         
         Args:
+            organization_id: Organization ID the member must belong to
             member_id: Member ID
             new_role: New role
             updated_by_id: User ID who is updating the role
@@ -122,7 +123,8 @@ class MemberService:
             Updated OrganizationMember if found, None otherwise
         """
         member = self.db.query(OrganizationMember).filter(
-            OrganizationMember.id == member_id
+            OrganizationMember.id == member_id,
+            OrganizationMember.organization_id == organization_id
         ).first()
         
         if member is None:
