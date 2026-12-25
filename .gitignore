@@ -65,3 +65,9 @@ lerna-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Runtime data of the API
+apps/api/storage/
+*.db
+server_log*.txt
+.coverage
