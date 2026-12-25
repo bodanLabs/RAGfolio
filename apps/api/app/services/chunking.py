@@ -83,14 +83,12 @@ class ChunkingService:
                 ))
                 chunk_index += 1
             
-            # Move start position with overlap
-            start = end - char_overlap
-            if start >= end:  # Prevent infinite loop
-                start = end
-            if start < 0:  # Prevent negative start (when text is shorter than overlap)
-                start = end
-            if start >= text_length:  # We've processed all text
+            if end >= text_length:  # The rest of the text is already in this chunk
                 break
+            
+            # Step back by the overlap, but always move forward
+            next_start = end - char_overlap
+            start = next_start if next_start > start else end
         
         return chunks
 
