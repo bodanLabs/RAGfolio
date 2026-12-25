@@ -12,6 +12,9 @@ build-backend = "setuptools.build_meta"
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+timeout = 60
+filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.black]
 line-length = 88
