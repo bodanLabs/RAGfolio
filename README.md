@@ -1,5 +1,7 @@
 # RAGfolio
 
+[![Tests](https://github.com/bodanLabs/RAGfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/bodanLabs/RAGfolio/actions/workflows/tests.yml)
+
 A modern RAG (Retrieval-Augmented Generation) application built with a monorepo architecture. RAGfolio enables organizations to upload documents, process them into vector embeddings, and interact with them through an AI-powered chat interface using RAG technology.
 <p align="center">
 <img width="800" height="800" alt="image" src="https://github.com/user-attachments/assets/e2ef3708-ff6e-4025-a6e5-833a2fce6a03" style="display:block; margin: 0 auto;" />
@@ -134,6 +136,29 @@ RAGfolio/
 <p align="center">
 <img width="1227" height="568" alt="image" src="https://github.com/user-attachments/assets/848528c1-a4a8-4801-9be7-97d272bbd20e" />
 </p>
+
+## Tests
+
+The backend is tested through its API against a real PostgreSQL with pgvector, because tenant isolation and vector search live in SQL. Only OpenAI and the mail server are replaced, so the tests need no API key and cost nothing.
+
+They check what would hurt most if it broke:
+
+- **Customers stay separated.** Outsiders are refused on every organization endpoint, and an answer never uses another organization's documents.
+- **Answers come from the documents.** Every answer names its source. If nothing matches, the app says so instead of asking the model.
+- **Documents survive processing.** No text is lost between chunks, long files finish, and failures are shown to the user.
+- **Accounts are safe.** Forged and expired tokens are refused, and OpenAI keys are stored encrypted.
+
+```bash
+docker run -d --name ragfolio-test-db -p 5433:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragfolio_test pgvector/pgvector:pg16
+
+cd apps/api
+export TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5433/ragfolio_test
+python -m pytest
+```
+
+On Windows PowerShell, set the address with `$env:TEST_DATABASE_URL = "..."` instead of `export`. The tests delete all data, so they refuse to run on a database whose name does not end in `_test`.
+
+They run on GitHub for every push and pull request.
 
 ## Prerequisites
 
@@ -323,6 +348,7 @@ ENCRYPTION_KEY=your-encryption-key-generate-with-fernet
 
 # Invitations
 INVITATION_EXPIRY_HOURS=72
+WEBAPP_URL=http://localhost:5173  # used for the links in e-mails
 
 # CORS (comma-separated origins)
 CORS_ORIGINS=http://localhost:8080,http://localhost:5173,http://localhost:3000
