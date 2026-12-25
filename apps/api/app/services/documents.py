@@ -155,6 +155,24 @@ class DocumentService:
         Returns:
             List of documents
         """
+        query = self._filter_documents(organization_id, status, search)
+        return query.order_by(Document.uploaded_at.desc()).offset(skip).limit(limit).all()
+
+    def count_documents(
+        self,
+        organization_id: int,
+        status: Optional[DocumentStatusEnum] = None,
+        search: Optional[str] = None
+    ) -> int:
+        """Count the documents that list_documents finds with the same filters."""
+        return self._filter_documents(organization_id, status, search).count()
+
+    def _filter_documents(
+        self,
+        organization_id: int,
+        status: Optional[DocumentStatusEnum],
+        search: Optional[str]
+    ):
         query = self.db.query(Document).filter(
             Document.organization_id == organization_id,
             Document.deleted_at.is_(None)
@@ -166,7 +184,7 @@ class DocumentService:
         if search:
             query = query.filter(Document.file_name.ilike(f"%{search}%"))
         
-        return query.order_by(Document.uploaded_at.desc()).offset(skip).limit(limit).all()
+        return query
 
     def delete_document(
         self, document_id: int, organization_id: int, deleted_by_id: int
@@ -239,11 +257,12 @@ class DocumentService:
         document.error_message = None
         
         # Delete existing chunks
-        self.db.query(DocumentChunk).filter(
+        num_deleted = self.db.query(DocumentChunk).filter(
             DocumentChunk.document_id == document_id
         ).delete()
         
         self.db.commit()
+        self.quota_service.update_chunk_count(organization_id, -num_deleted)
         
         # Trigger async processing
         from app.services.llm_keys import LLMKeyService

@@ -133,7 +133,7 @@ def process_document_task(self, document_id: int, organization_id: int, api_key:
             # Update quota
             from app.services.quota import QuotaService
             quota_service = QuotaService(db)
-            quota_service.update_chunk_count(organization_id, len(chunk_objects))
+            quota_service.update_chunk_count(organization_id, len(chunk_objects) - num_deleted)
             
             logger.info(f"Document {document_id} processed successfully: {len(chunk_objects)} chunks created")
             

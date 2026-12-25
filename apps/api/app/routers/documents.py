@@ -8,7 +8,7 @@ from app.api.dependencies import (
     get_db, get_current_user, get_organization, require_admin,
     get_organization_from_query, get_organization_from_form
 )
-from app.db.tables import OrganizationMember, Document
+from app.db.tables import OrganizationMember
 from app.db.tables import UserRecord, Organization
 from app.db.enums import DocumentStatusEnum, DocumentTypeEnum, UserRoleEnum
 from app.models.document import (
@@ -29,7 +29,7 @@ def get_document_service(db: Session = Depends(get_db)) -> DocumentService:
 async def list_documents(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
-    status: Annotated[Optional[str], Query(description="Filter by status")] = None,
+    status_filter: Annotated[Optional[str], Query(alias="status", description="Filter by status")] = None,
     search: Annotated[Optional[str], Query(description="Search in file names")] = None,
     org_id: Annotated[int, Query(description="Organization ID")] = None,
     org: Optional[Organization] = Depends(get_organization_from_query),
@@ -41,7 +41,7 @@ async def list_documents(
     Args:
         page: Page number
         page_size: Items per page
-        status: Filter by status (optional)
+        status_filter: Filter by status (optional)
         search: Search in file names (optional)
         org_id: Organization ID from query
         org: Organization from dependency (if org_id provided)
@@ -68,9 +68,9 @@ async def list_documents(
         )
     
     status_enum = None
-    if status:
+    if status_filter:
         try:
-            status_enum = DocumentStatusEnum(status.upper())
+            status_enum = DocumentStatusEnum(status_filter.upper())
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -87,10 +87,11 @@ async def list_documents(
     )
     
     # Get total count for pagination
-    total = document_service.db.query(Document).filter(
-        Document.organization_id == org.id,
-        Document.deleted_at.is_(None)
-    ).count()
+    total = document_service.count_documents(
+        organization_id=org.id,
+        status=status_enum,
+        search=search
+    )
     
     return DocumentListResponse(
         items=[DocumentResponse.model_validate(doc) for doc in documents],
@@ -109,7 +110,7 @@ async def list_documents(
 async def get_document(
     doc_id: int,
     org_id: Annotated[int, Query(description="Organization ID")],
-    org: Organization = Depends(get_organization),
+    org: Organization = Depends(get_organization_from_query),
     document_service: DocumentService = Depends(get_document_service),
 ):
     """Get document details.
