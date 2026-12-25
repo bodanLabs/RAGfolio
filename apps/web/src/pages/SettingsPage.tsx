@@ -102,7 +102,7 @@ export default function SettingsPage() {
         title: isValid ? 'API key is valid' : 'API key is invalid',
         description: isValid
           ? 'Your OpenAI API key works correctly.'
-          : result.error ?? 'Please check your API key and try again.',
+          : result.message ?? 'Please check your API key and try again.',
         variant: isValid ? 'default' : 'destructive',
       });
     } catch (error) {
