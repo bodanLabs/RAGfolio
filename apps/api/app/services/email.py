@@ -23,7 +23,7 @@ class EmailService:
         )
         self.fm = FastMail(self.conf)
 
-    async def send_invitation_email(
+    def send_invitation_email(
         self,
         email_to: str,
         invite_link: str,
@@ -31,7 +31,7 @@ class EmailService:
         role: str,
         background_tasks: BackgroundTasks
     ) -> None:
-        """Send an invitation email.
+        """Queue an invitation email, sent after the response.
         
         Args:
             email_to: Recipient email
