@@ -4,6 +4,7 @@ import os
 import shutil
 from pathlib import Path
 from typing import Optional
+from uuid import uuid4
 import hashlib
 
 from app.settings import settings
@@ -34,17 +35,21 @@ class FileStorageService:
     def save_file(
         self, file_content: bytes, file_name: str, organization_id: int
     ) -> str:
-        """Save a file to storage.
+        """Save a file to storage under a generated name.
+        
+        The name a user gave is never used as a path: it could point outside the
+        organization's folder, or overwrite another file with the same name.
         
         Args:
             file_content: File content as bytes
-            file_name: Name of the file
+            file_name: Name of the file (only its extension is kept)
             organization_id: Organization ID
             
         Returns:
             Relative file path string
         """
-        file_path = self.get_file_path(file_name, organization_id)
+        stored_name = f"{uuid4().hex}{Path(file_name).suffix.lower()}"
+        file_path = self.get_file_path(stored_name, organization_id)
         file_path.write_bytes(file_content)
         
         # Return relative path

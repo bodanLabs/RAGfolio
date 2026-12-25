@@ -115,12 +115,7 @@ class InvitationService:
             
             # Send email
             org = self.db.query(Organization).filter(Organization.id == organization_id).first()
-            # We assume the frontend URL is localhost:5173 for now if not in settings
-            # But checking settings.py, we didn't add webapp_url yet. 
-            # I will use a hardcoded default or derive from cors_origins if possible, 
-            # but for now I'll use http://localhost:5173 as safe default for this user.
-            base_url = "http://localhost:5173"
-            invite_link = f"{base_url}/accept-invite?token={token}"
+            invite_link = f"{settings.webapp_url}/accept-invite?token={token}"
             
             self.email_service.send_invitation_email(
                 email_to=email,
@@ -134,14 +129,6 @@ class InvitationService:
         except IntegrityError:
             self.db.rollback()
             raise ValueError("Failed to create invitation")
-
-    # ... get_invitation_by_token, get_invitations, accept_invitation ... 
-    # (Since I'm replacing chunks, I need to be careful not to delete these methods if I can't see them all)
-    # The file view showed lines 1-308. I will replace the whole file content for safety or use targeted replaced if I can match perfectly.
-    # The tool `replace_file_content` is for single contiguous block.
-    # I can replace from `class InvitationService:` down to `def accept_invitation` start, or use `multi_replace`.
-    # I think I'll use `multi_replace` to be surgical.
-    
 
     def resend_invitation(
         self, 
@@ -174,6 +161,7 @@ class InvitationService:
         
         # Mark old invitation as expired
         original.status = InvitationStatusEnum.EXPIRED
+        self.db.flush()  # create_invitation looks for pending ones in the database
         
         # Create new invitation
         new_invitation = self.create_invitation(

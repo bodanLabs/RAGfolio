@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     # Invitations
     invitation_expiry_hours: int = 72  # 3 days
+    webapp_url: str = "http://localhost:5173"  # Used for the links in e-mails
 
     # CORS (comma-separated string in .env, e.g. "http://localhost:5173,http://localhost:3000")
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
